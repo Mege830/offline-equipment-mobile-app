@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Ekipman Masası",
+    "slug": "ekipman-masasi",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "tr.edu.kocaeli.ekipman",
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } }
+    },
+    "android": {
+      "package": "tr.edu.kocaeli.ekipman",
+      "adaptiveIcon": {
+        "backgroundColor": "#121A26",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ekipmanın üzerindeki QR kodunu okumak için kamera kullanılır.",
+          "recordAudioAndroid": false
+        }
+      ],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ]
+  }
+}

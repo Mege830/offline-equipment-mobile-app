@@ -1,0 +1,23 @@
+{
+  "ayarlar": {"pil_esigi": 50, "mobil_paket": 1, "ilk_bekleme_sn": 3, "en_fazla_bekleme_sn": 7},
+  "roller": {"OGRENCI": {"en_fazla_ekipman": 1}, "ARASTIRMACI": {"en_fazla_ekipman": 4}},
+  "kullanicilar": [
+    {"id": "u1", "ad": "Ayşe Kaya", "rol": "OGRENCI"},
+    {"id": "u2", "ad": "Mehmet Demir", "rol": "OGRENCI"},
+    {"id": "u3", "ad": "Zeynep Şahin", "rol": "ARASTIRMACI"}
+  ],
+  "ekipmanlar": [
+    {"id": "E1", "ad": "STM32 geliştirme kartı"},
+    {"id": "E2", "ad": "Raspberry Pi 5"},
+    {"id": "E3", "ad": "VR gözlüğü"}
+  ],
+  "malzemeler": [
+    {"id": "M1", "ad": "PLA filament makarası", "stok": 2},
+    {"id": "M2", "ad": "microSD kart", "stok": 10}
+  ],
+  "cihazlar": [
+    {"id": "T1", "no": 3, "ad": "Gömülü sistemler laboratuvarı tableti"},
+    {"id": "T2", "no": 2, "ad": "3B üretim atölyesi tableti"},
+    {"id": "T3", "no": 1, "ad": "Sanal gerçeklik laboratuvarı tableti"}
+  ]
+}

@@ -1,0 +1,221 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[turkish]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta,fit,shapes.geometric}
+\usepackage{listings}
+\usepackage{cite}
+\usepackage{url}
+
+\renewcommand{\lstlistingname}{Algoritma}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  literate={ğ}{{\u{g}}}1 {ı}{{\i}}1 {ş}{{\c{s}}}1 {ç}{{\c{c}}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {İ}{{\.I}}1 {Ş}{{\c{S}}}1 {←}{{$\leftarrow$}}1 {≥}{{$\geq$}}1 {∪}{{$\cup$}}1}
+
+\begin{document}
+\sloppy
+
+\title{Çevrimdışı Çalışan Ekipman Uygulaması:\\ Yerel Kayıt, Senkronizasyon ve Uygulama Yaşam Döngüsü}
+
+\author{\IEEEauthorblockN{Murat Ege Serbest}
+\IEEEauthorblockA{Bilgisayar Mühendisliği Bölümü\\Kocaeli Üniversitesi\\Öğrenci no: ..........}
+\and
+\IEEEauthorblockN{(İkinci grup üyesi)}
+\IEEEauthorblockA{Bilgisayar Mühendisliği Bölümü\\Kocaeli Üniversitesi\\Öğrenci no: ..........}}
+
+\maketitle
+
+\begin{abstract}
+Bağlantısı sık kesilen laboratuvar tabletlerinde ekipman ödünç verme, iade ve sarf malzemesi işlemlerini kaydeden bir sistem geliştirilmiştir. Sistem; kuralları içeren ve arayüzden bağımsız bir senkronizasyon modülü, bu modülü kullanan bir HTTP sunucusu ve React Native ile yazılmış bir mobil uygulamadan oluşur. İşlemler Lamport saati ve cihaz numarasıyla toplam sıraya konur, durum her senkronizasyonda kaydın baştan oynatılmasıyla hesaplanır. Böylece çevrimdışı çakışan kayıtlar her yerde aynı biçimde çözülür. Mobil uygulama bekleyen işlemleri, bilinen kaydı ve saati SQLite üzerinde tek işlemle yazar. Uygulamanın yazım sırasında öldürülmesi veri kaybına ya da yarım kayda yol açmaz. Modül örnek senaryoyu ve beş kendi senaryomuzu birebir geçmiş, bağımsız bir Python gerçeklemesiyle 61\,967 komut üzerinde farksız sonuç vermiştir.
+\end{abstract}
+
+\begin{IEEEkeywords}
+çevrimdışı öncelikli uygulama, Lamport saati, senkronizasyon, üstel geri çekilme, SQLite, React Native
+\end{IEEEkeywords}
+
+\section{Giriş}
+Bodrum kattaki laboratuvarlarda tabletin bağlantısı kesilebilir, mobil veri kotası sınırlı olabilir ve işletim sistemi uygulamayı istediği an kapatabilir. Görevlinin işi bu koşullarda durmamalıdır: işlem önce tablette kaydedilir, bağlantı geldiğinde sunucuya gönderilir. İki tablet çevrimdışıyken aynı ekipmanı farklı kişilere verebilir. Bu çakışmanın sunucuda ve her tablette aynı sonuçla çözülmesi gerekir.
+
+Bu tür sistemlerde ortak yaklaşım, işlemleri bir günlükte toplayıp durumu günlükten türetmektir~\cite{kleppmann}. Gerçek saatler tabletler arasında güvenilir olmadığından sıralama için mantıksal saat kullanılır~\cite{lamport}. Çalışmada kurallar (K1--K11) tek bir modülde toplanmış, komut satırı, sunucu ve mobil uygulama bu modülü aynı kodla kullanmıştır. Bölüm~II mimariyi ve akışları, Bölüm~III deney sonuçlarını, Bölüm~IV tasarım kararlarını anlatır.
+
+\section{Yöntem}
+
+\subsection{Mimari}
+Proje TypeScript ile yazılmıştır (Şekil~\ref{fig:mimari}). Modül (\texttt{modul/src}) hiçbir dış kütüphane kullanmaz, ne ağa ne veri tabanına dokunur. \texttt{Sunucu} sınıfı kaydı, \texttt{Cihaz} sınıfı tek bir tabletin saatini, bekleyen işlemlerini ve bilinen kaydını tutar. Node.js 22.18 ve sonrası TypeScript dosyalarını derlemeden çalıştırdığı için \texttt{calistir.sh} ve \texttt{calistir.bat} betikleri modülü doğrudan çağırır. Komut satırında sunucu ve tüm cihazlar aynı süreçte birer nesnedir. HTTP sunucusu yalnızca iki uç nokta sunar: \texttt{GET /baslangic} ve \texttt{POST /senkron}. Mobil uygulama Expo SDK~58 ile yazılmıştır ve aynı modül dosyalarını Metro paketleyicisiyle içerir. Arayüz kural içermez: bir işlemin geçerli olup olmadığını, senkronizasyonun engellenip engellenmediğini ve bekleme süresini her zaman modüle sorar.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=4mm,
+  kutu/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, inner sep=3pt},
+  ok/.style={-{Latex[length=1.6mm]}}]
+\node[kutu, fill=gray!12, minimum width=78mm] (modul) {\textbf{Senkronizasyon modülü} (K1--K11)\\ \texttt{AlanModeli} \quad \texttt{oynat()} \quad \texttt{Sunucu} \quad \texttt{Cihaz}};
+\node[kutu, below left=6mm and -26mm of modul] (cli) {\texttt{calistir}\\ komut dosyası\\ $\rightarrow$ sonuç satırları};
+\node[kutu, below=6mm of modul] (sun) {HTTP sunucusu\\ \texttt{GET /baslangic}\\ \texttt{POST /senkron}};
+\node[kutu, below right=6mm and -26mm of modul] (mob) {Mobil uygulama\\ (Expo, SQLite,\\ kamera, ağ, pil)};
+\draw[ok] (cli) -- (cli|-modul.south);
+\draw[ok] (sun) -- (modul);
+\draw[ok] (mob) -- (mob|-modul.south);
+\draw[ok, dashed] (mob.south) to[bend left=25] node[below]{HTTP / JSON} (sun.south);
+\end{tikzpicture}
+\caption{Modül üç yerde aynı kodla kullanılır.}
+\label{fig:mimari}
+\end{figure}
+
+\begin{figure*}[t]\shorthandoff{=}
+\centering
+\includegraphics[width=0.235\textwidth]{ekran/1-yerel.jpg}\hfill
+\includegraphics[width=0.235\textwidth]{ekran/2-kayitlar.jpg}\hfill
+\includegraphics[width=0.235\textwidth]{ekran/3-geri-alma.jpg}\hfill
+\includegraphics[width=0.235\textwidth]{ekran/4-deneme.jpg}
+\caption{Uygulamadan görüntüler (soldan sağa): ödünç verme sonrası \texttt{YEREL} kart ve durum satırı, senkronizasyon özeti ile işlem listesi, geri alınan işlem uyarısı, deneme paneli.}
+\label{fig:ekran}
+\end{figure*}
+
+\subsection{Toplam sıra ve yeniden oynatma}
+Her işlem kaydedildiğinde cihaz saati bir artar. Başarılı senkronizasyondan sonra saat, kendi değeri ile kayıttaki en büyük saatin büyüğü olur (K2). İşlemler önce saate, eşitlikte cihaz numarasına göre sıralanır (K3). \texttt{oynat()} başlangıç durumundan başlayıp işlemleri bu sırayla K4'e göre uygular ve her işlemin \texttt{KABUL}/\texttt{RED} sonucunu üretir. Sunucu her senkronizasyonda kaydın tamamını yeniden oynatır. Öncesi ile sonrası arasında sonucu değişen işlemler \texttt{degisenler} alanında döner. Cihazın yerel görünümü bilinen kayıt ile bekleyen işlemlerin birleşiminin oynatılmasıdır. Yanıtı kaybolan bir gönderimden sonra aynı işlem iki listede birden bulunabileceği için birleşim işlem numarasına göre tekilleştirilir. Bu ayrıntı atlanırsa bir tüketim yerel görünümde iki kez düşülür.
+
+\subsection{Yerel veri tabanı ve atomik yazım}
+Uygulama \texttt{expo-sqlite} ile dört tablo kullanır: \texttt{cihaz(id, saat, sayac)}, aynı sütunlara sahip \texttt{bekleyen} ve \texttt{bilinen} (\texttt{islem\_id}, \texttt{cihaz}, \texttt{saat}, \texttt{tur}, \texttt{ekipman}, \texttt{kullanici}, \texttt{malzeme}, \texttt{adet}) ve anahtar--değer biçimli \texttt{ayar}. Başlangıç verisi, sunucu adresi ve deneme panelinde elle girilen ağ ve pil değerleri \texttt{ayar} tablosunda durur. Hata sayısı ve sonraki deneme zamanı bilerek yalnızca bellekte tutulur (K10). Veri tabanı WAL kipinde ve \texttt{synchronous=FULL} ile açılır. Şema, Tablo~\ref{tab:sema} içinde verilmiştir. \texttt{bekleyen} ve \texttt{bilinen} tablolarındaki \texttt{sira} sütunu satırların ekleniş sırasını korur, böylece bekleyen işlemler kaydedildikleri sırayla gönderilir. \texttt{islem\_id} üzerindeki tekillik kısıtı, aynı işlemin bir listeye iki kez girmesini veri tabanı düzeyinde de engeller.
+
+\begin{table}[t]
+\caption{Mobil uygulamanın yerel veri tabanı şeması}
+\label{tab:sema}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.47\columnwidth}>{\raggedright\arraybackslash}p{0.27\columnwidth}@{}}
+\toprule
+Tablo & Sütunlar & İçerik\\
+\midrule
+\texttt{cihaz} & \texttt{id} (PK), \texttt{saat}, \texttt{sayac} & Tablet kimliği, K2 saati\\
+\texttt{bekleyen} & \texttt{sira} (PK), \texttt{islem\_id} (UNIQUE), \texttt{cihaz}, \texttt{saat}, \texttt{tur}, \texttt{ekipman}, \texttt{kullanici}, \texttt{malzeme}, \texttt{adet} & Gönderilmemiş işlemler\\
+\texttt{bilinen} & \texttt{bekleyen} ile aynı & Sunucudan gelen kayıt\\
+\texttt{ayar} & \texttt{anahtar} (PK), \texttt{deger} & Adres, başlangıç verisi, elle ağ/pil\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\texttt{Cihaz} sınıfında yazma gerektiren her olay iki adımlıdır. \texttt{islemHazirla()} K11 sırasıyla denetler ve kaydedilecek işlemi üretir ama cihazı değiştirmez. Uygulama bu işlemi, yeni saati ve sayacı tek bir SQLite işleminde (\texttt{BEGIN}\ldots\texttt{COMMIT}) yazar. Bu başarılı olursa \texttt{islemYaz()} bellekteki nesneyi günceller. Senkronizasyon da aynı biçimdedir: \texttt{senkronHesapla()} yeni bekleyen listeyi, bilinen kaydı ve saati hesaplar, üçü tek işlemde yazılır, ardından \texttt{senkronYaz()} çağrılır. Süreç arada ölürse SQLite \texttt{COMMIT} görmediği işlemi açılışta geri alır. Bellek zaten yok olduğundan hiçbir şey yarım kalmaz.
+
+\subsection{Senkronizasyon ve yeniden deneme akışı}
+Algoritma~1 cihaz tarafını özetler. Mobil uygulamada \texttt{simdi} gerçek saattir. Sunucuya hiç ulaşılamaması da, yanıtın alınamaması da cihaz açısından ayırt edilemez. Sunucu isteği işlemiş olabileceği için ikisi de \texttt{YANIT\_KAYBI} sayılır. Sunucu kayıtta bulunan işlem numaralarını tekrar sayıp eklemediği için yeniden gönderim güvenlidir (idempotent).
+
+Şekil~\ref{fig:akis} mobil uygulamadaki akışı gösterir. Senkronizasyon üç yoldan başlar: durum satırındaki düğme, engelin kalkması (ör. ağın geri gelmesi ya da bekleme süresinin dolması) ve uygulamanın öne gelmesi. Uygulama her saniye modüle engel olup olmadığını sorar. Engel varken yokken değişirse senkronizasyonu kendiliğinden başlatır. Bekleme süresi dolmadan basılan düğme \texttt{ERKEN\_DENEME} döndürür ve hata sayısını değiştirmez. Yanıt geldiğinde önce \texttt{geriAlinanlar()} eski ve yeni yerel görünümü karşılaştırır, ardından üç değer tek işlemde yazılır. Liste boş değilse geri alma uyarısı açılır.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3.2mm,
+  adim/.style={draw, rounded corners=2pt, align=center, minimum width=30mm, minimum height=5.5mm, inner sep=2pt},
+  karar/.style={draw, diamond, aspect=2.6, align=center, inner sep=0.5pt},
+  ok/.style={-{Latex[length=1.4mm]}}]
+\node[adim] (bas) {Düğme / engel kalktı / öne geldi};
+\node[karar, below=of bas] (engel) {\texttt{senkronEngeli()}?};
+\node[adim, right=8mm of engel, minimum width=22mm] (red) {Kod göster\\ (\texttt{BAGLANTI\_YOK}\\ ise bekleme artar)};
+\node[adim, below=of engel] (gonder) {\texttt{senkronBaslat()}: giden paket\\ \texttt{POST /senkron} (8 sn)};
+\node[karar, below=of gonder] (yanit) {Yanıt var?};
+\node[adim, right=8mm of yanit, minimum width=22mm] (kayip) {\texttt{agHatasi()}\\ \texttt{YANIT\_KAYBI}};
+\node[adim, below=of yanit] (geri) {\texttt{geriAlinanlar()}, \texttt{senkronHesapla()}};
+\node[adim, below=of geri] (yaz) {SQLite: bekleyen, bilinen, saat\\ \textbf{tek işlemde}; \texttt{senkronYaz()}};
+\node[adim, below=of yaz] (uyari) {Özet şeridi; geri alınan varsa uyarı};
+\draw[ok] (bas) -- (engel);
+\draw[ok] (engel) -- node[above]{var} (red);
+\draw[ok] (engel) -- node[right]{yok} (gonder);
+\draw[ok] (gonder) -- (yanit);
+\draw[ok] (yanit) -- node[above]{hayır} (kayip);
+\draw[ok] (yanit) -- node[right]{evet} (geri);
+\draw[ok] (geri) -- (yaz);
+\draw[ok] (yaz) -- (uyari);
+\end{tikzpicture}
+\caption{Mobil uygulamada senkronizasyon akışı.}
+\label{fig:akis}
+\end{figure}
+
+\begin{lstlisting}[float=t, frame=single, caption={Senkronizasyonun cihaz tarafı}, captionpos=t, label=alg:senkron]
+engel ← ilk(KAPALI, simdi<sonraki ? ERKEN_DENEME,
+         ag=YOK ? BAGLANTI_YOK, pil<esik ? PIL_DUSUK)
+eğer engel = BAGLANTI_YOK: agHatasi(); RED döndür
+eğer engel varsa: RED döndür   # hata sayısı aynı
+giden ← ag = MOBIL ? bekleyen[0..mobil_paket) : bekleyen
+yanit ← sunucu.senkron(giden)  # ekle, say, oynat
+eğer yanıt yok/atıldı: agHatasi(); YANIT_KAYBI döndür
+TEK İŞLEMDE: bekleyen ← bekleyen - giden
+             bilinen  ← yanit.kayit
+             saat     ← max(saat, max(yanit.kayit.saat))
+hata ← 0; sonraki ← 0
+agHatasi(): hata ← hata + 1
+  sonraki ← simdi + min(ilk * 2^(hata-1), en_fazla)
+\end{lstlisting}
+
+Uygulama, senkronizasyonu engelleyen nedeni her saniye modüle sorar. Engel ortadan kalktığı anda (bağlantı gelir, pil eşiğin üstüne çıkar ya da bekleme süresi dolar) senkronizasyonu kendiliğinden başlatır. Böylece ``bağlantı geri gelince dene'' ile üstel geri çekilmeye göre yeniden deneme tek kuralla karşılanır. Durum satırındaki düğme bekleme süresince geri sayımı gösterir.
+
+Kullanıcı geri alınan işlemi her zaman görmelidir. Sunucunun \texttt{degisenler} alanı yalnızca o anki senkronizasyonda değişenleri içerir. Bu yüzden tablet, işlemi kendisi senkron olmadığı bir sırada geri alındıysa bunu kaçırabilir. Modüldeki \texttt{geriAlinanlar()} eski bilinen kaydın oynatılması ile yeni kaydın oynatılmasını karşılaştırır. Tablet daha önce \texttt{KABUL} bildiği ya da yerelde kabul ettiği, artık \texttt{RED} olan her işlemi ayrı bir uyarıyla gösterir.
+
+\subsection{Yaşam döngüsü olayları}
+Açılışta veriler SQLite'tan okunur ve \texttt{Cihaz} nesnesi yeniden kurulur. Hata sayısı ve sonraki deneme sıfırdan başlar. Uygulama öne geldiğinde ağ ve pil yeniden okunur, başlangıç verisi sunucudan tazelenir. Başlangıç dosyası değişince sunucu kaydı koruyarak yeni değerlere geçer, uygulama da kod değişikliği olmadan yeni değerlerle karar verir. Deneme panelindeki ``yazım sırasında kapanma'' anahtarı açıkken işlem \texttt{bekleyen} tablosuna eklenir, \texttt{UPDATE cihaz} satırından önce süreç sonlandırılır. Derlenmiş uygulamada bunu küçük bir yerel modül \texttt{Process.killProcess} ile yapar. Expo Go'da süreç Expo Go'ya ait olduğundan JavaScript ortamı yeniden başlatılır. İki durumda da yeniden açılışta işlemin, saatin ve sayacın değişmediği görülür. Veri tabanından okunamayan ama silinmiş bir tabletin aynı cihaz numarasıyla yeniden kurulması da ele alınmıştır. \texttt{GET /baslangic} her cihazın kayıttaki son sayacını döndürür, yeni kurulum eski işlem numaralarını yeniden üretmez. Aksi hâlde sunucu yeni işlemleri tekrar sanıp sessizce atardı.
+
+\section{Deney Sonuçları}
+Modül dört yolla sınanmıştır. (1)~Dokümandaki 24 komutluk örnek senaryo beklenen sonuçlarla birebir aynıdır. (2)~Beş senaryo (\texttt{senaryolar/}) her biri bir kural grubunu zorlayacak biçimde hazırlanmış, \texttt{denetle.py} betiği sonuçları alan alan karşılaştırmıştır (Tablo~\ref{tab:senaryo}). (3)~Kuralları spesifikasyondan bağımsız olarak yeniden gerçekleyen bir Python programıyla 500 rastgele senaryoda 61\,967 komut çalıştırılmış ve hiçbir satırda fark çıkmamıştır. Rastgele senaryolar 3\,977 başarılı senkronizasyon, 1\,386 yanıt kaybı ve geri almanın görüldüğü 145 senkronizasyon içermektedir. (4)~11 birim testi ve emülatörde uçtan uca deneme yapılmıştır.
+
+\begin{table}[t]
+\caption{Kendi senaryolarımızda geri alma ve yeniden deneme}
+\label{tab:senaryo}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Senaryo & Komut & Geri al. & Ağ hat. & Erken & Tekrar & Yerel red\\
+\midrule
+01 örnek & 24 & 1 & 2 & 1 & 2 & 2\\
+02 zincirleme & 23 & 2 & 0 & 0 & 0 & 0\\
+03 yeniden deneme & 36 & 0 & 7 & 2 & 1 & 1\\
+04 yanıt kaybı & 19 & 0 & 1 & 0 & 4 & 0\\
+05 doğrulama & 41 & 1 & 2 & 1 & 0 & 15\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Senaryo~02'de T3 uzun süre çevrimdışı kalır. Senkron olduğunda saati 1 olan ödünç işlemi T1'in saati 2 olan ödüncünü \texttt{ZATEN\_ODUNCTE} ile, saati 3 olan tüketimi de T1'in saati 5 olan tüketimini \texttt{STOK\_YETERSIZ} ile geri alır. T1 bunu bir sonraki senkronunda, sunucuda o an hiçbir şey değişmediği hâlde (\texttt{degisenler} boş) öğrenir. Bu, \texttt{geriAlinanlar()} karşılaştırmasının gerekliliğini gösterir. İlginç bir yan etki de görülmüştür: T1'in ardından gelen iadesi, artık T3'ün kullanıcısında olan ekipmanı boşa çıkarır. Kurallar iadede kimin elinde olduğunu denetlemediğinden bu sonuç doğrudur, ama gerçek kullanımda dikkat gerektirir.
+
+Senaryo~03'te bağlantısız cihaz 0, 5, 15, 35 ve 75. saniyelerde dener. Bekleme 5, 10, 20, 40 ve 40 saniye olur. Düşük pil denemesi hata sayısını değiştirmez. Uygulama kapatılıp açılınca bekleme sıfırlanır ve yanıtı kaybolan işlem bir sonraki denemede \texttt{tekrar} olarak sayılır. Senaryo~04, WIFI'de üç işlemin yanıtı kaybolduktan sonra MOBIL'de ikişerli gönderimi sınar: kalan işlem hem bilinen kayıtta hem bekleyen listede durur ve yerel görünümde bir kez sayılır.
+
+Derlenmiş uygulamada ``yazım sırasında kapanma'' denemesinde sürecin numarası değişmiş, yeniden açılışta işlemin kaydedilmediği bildirilmiş ve bekleyen sayısı aynı kalmıştır. Şekil~\ref{fig:ekran} içindeki görüntüler bu denemeden alınmıştır: T1'in saati 2 olan ödüncü, saati 1 olan T3 ödüncü sunucuya önce ulaştığı için geri alınmıştır.
+
+
+Kaydın her senkronizasyonda baştan oynatılmasının maliyeti de ölçülmüştür. Demo başlangıç verisiyle rastgele işlemlerden oluşan kayıtlara 10 yeni işlem gönderilmiş, yedi ölçümün ortancası alınmıştır (Tablo~\ref{tab:olcum}, Node.js~26). Süre kayıt uzunluğuyla doğrusal artmaktadır, 1\,000 işlem başına yaklaşık 0,5~ms. Bir laboratuvarın yıllık işlem sayısı için bu süre önemsizdir. Ağ gecikmesi ve SQLite yazımı toplam süreyi belirler.
+
+\begin{table}[t]
+\caption{Sunucu senkronizasyon süresi (10 yeni işlem)}
+\label{tab:olcum}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Kayıttaki işlem & 100 & 1\,000 & 5\,000 & 10\,000 & 20\,000\\
+\midrule
+Süre (ms) & 0,20 & 0,74 & 3,22 & 5,47 & 10,57\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tasarım Kararları}
+\textit{Tek kaynak:} Kuralların sunucu, tablet ve komut satırında aynı sonucu vermesi için tek modül kullanılmış, mobil uygulama ile sunucu da aynı dilde yazılmıştır. Modül yan etkisizdir. Yazma işlemleri ``hesapla'' ve ``yaz'' olarak ikiye ayrıldığından atomik yazım modüle veri tabanı bilgisi eklenmeden sağlanmıştır.
+
+\textit{Belirsiz noktalar:} ``Ekipman başka birindedir'' ifadesi, aynı kullanıcının elindeki ekipmanı yeniden istemesini de kapsayacak biçimde ``ekipman boşta değil'' olarak yorumlanmıştır. \texttt{sonraki\_deneme} sıfırlandığında 0 değerini alır. Tüketim ve stok ekleme işlemleri kullanıcı alanı taşımaz, çünkü K4'teki kurallar bu işlemlerde kullanıcıya bakmaz. Arayüzde kullanıcı seçimi yalnızca ödünç vermede istenir. Ağ hatası ile yanıt kaybının aynı sayılması (Bölüm~II-D) cihazın bilemediği bir ayrımı varsaymamak içindir.
+
+\textit{Teknoloji seçimi:} React Native ve Expo, tek kod tabanından Android ve iOS uygulaması üretir ve modülün TypeScript dosyalarının değiştirilmeden kullanılmasını sağlar. Expo Go ile uygulama derleme yapılmadan telefonda denenebilir. Yalnızca süreç sonlandırma için yerel kod gerektiğinden bu iş, Expo Go yokken devreye giren küçük bir modüle ayrılmıştır. Sunucu Node.js'in yerleşik \texttt{http} modülüyle yazılmıştır ve çatı kullanılmamıştır: iki uç nokta için bu yeterlidir, ayrıca sunucunun modülün dışında bir karar vermediği kolayca görülür.
+
+\textit{Hata görünürlüğü:} Her red kodunun Türkçe açıklaması tek bir tabloda tutulur. Arayüz kodu göstermekle yetinmez, görevlinin ne yapması gerektiğini de yazar (ör. \texttt{ZATEN\_ODUNCTE}: ``Ekipman başka birinde, önce iade alınmalı.''). Senkronizasyon engellendiğinde düğme geri sayım gösterir. Görevli neden beklediğini ekranda görür.
+
+\textit{Arayüz:} Ana ekranın üst kısmı sürekli açık bir kameradır. QR okutulduğunda ekipmanın yerel görünümdeki durumuna göre ``Ödünç ver'' ya da ``İade al'' sekmesi kendiliğinden seçilir. Ödünç verme okutma ve kişiye tek dokunuş, iade okutma ve tek dokunuşla biter. Onay penceresi yoktur. Sekme el ile de değiştirilebilir, böylece kural dışı bir deneme de modüle gider ve hata kodu Türkçe açıklamasıyla aynı yerde görünür. Kişi kartlarında elde tutulan ve en fazla ekipman sayısı (ör. 1/2) yazar. Her işlemin sonucu işlemin yapıldığı panelde, renk, ikon ve yazıyla gösterilir: tablette bekleyen işlem amber renkli \texttt{YEREL}, sunucuda kabul edilen yeşil \texttt{KABUL}, reddedilen kırmızı \texttt{RED} olarak görünür. Aynı kart senkronizasyondan sonra kendiliğinden güncellenir. Durum satırı her ekranda cihazı, ağı, pili ve bekleyen işlem sayısını gösterir. Eşik altındaki değerler amber renge döner. Geri alınan işlemler kapatılana kadar ekranda kalan ayrı bir uyarıda listelenir. Tipografide Türkçe karakter desteği olan IBM Plex Sans, işlem numarası ve QR metni gibi kimliklerde eş aralıklı IBM Plex Mono kullanılmıştır. Ekran genişliği 700 noktayı geçince (tablet, yatay kullanım) içerik iki sütuna ayrılır. Dokunma hedefleri en az 48 noktadır.
+
+\section{Sonuç}
+Çalışmada çevrimdışı çalışan tabletler için kayıt, toplam sıra, yeniden oynatma, idempotent yeniden gönderim ve atomik yerel yazım birlikte gerçeklenmiştir. Kuralların tek modülde toplanması, komut satırı testleri ile mobil uygulamanın aynı sonucu vermesini kendiliğinden sağlamıştır. Bağımsız bir gerçeklemeyle yapılan rastgele karşılaştırma, elle yazılan senaryoların gözden kaçırabileceği durumları (örneğin iki listede birden bulunan işlem) sınamada etkili olmuştur. Sunucu kaydının bellekte tutulması sunucu yeniden başlatıldığında kaydı kaybettirir. Kalıcı bir sunucu kaydı ve uzun kayıtlar için artımlı oynatma olası geliştirmelerdir.
+
+\begin{thebibliography}{9}
+\bibitem{lamport} L. Lamport, ``Time, clocks, and the ordering of events in a distributed system,'' \emph{Commun. ACM}, vol. 21, no. 7, pp. 558--565, 1978.
+\bibitem{kleppmann} M. Kleppmann, A. Wiggins, P. van Hardenberg ve M. McGranaghan, ``Local-first software: You own your data, in spite of the cloud,'' \emph{Proc. ACM Onward!}, 2019, pp. 154--178.
+\bibitem{sqlite} SQLite, ``Atomic commit in SQLite.'' [Çevrimiçi]. Erişim: \url{https://www.sqlite.org/atomiccommit.html}
+\bibitem{expo} Expo, ``Expo SDK 58 documentation.'' [Çevrimiçi]. Erişim: \url{https://docs.expo.dev/versions/v58.0.0}
+\bibitem{backoff} M. Brooker, ``Exponential backoff and jitter,'' \emph{AWS Architecture Blog}, 2015.
+\end{thebibliography}
+
+\end{document}
