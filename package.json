@@ -1,0 +1,9 @@
+{
+  "name": "cevrimdisi-ekipman",
+  "private": true,
+  "scripts": {
+    "sunucu": "node sunucu/sunucu.ts",
+    "test": "npm --prefix modul test && python senaryolar/denetle.py",
+    "qr": "node araclar/qr-uret.ts"
+  }
+}
