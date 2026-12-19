@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+*.log
+/mobil/android/
+/mobil/ios/
+rapor/*.aux
+rapor/*.out
+__pycache__/
