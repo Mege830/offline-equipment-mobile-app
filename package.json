@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "sunucu": "node sunucu/sunucu.ts",
-    "test": "npm --prefix modul test && python senaryolar/denetle.py",
+    "test": "npm --prefix modul test && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"mobil/test/*.test.ts\" && python senaryolar/denetle.py",
     "qr": "node araclar/qr-uret.ts"
   }
 }

@@ -1,5 +1,6 @@
 // Deneme paneli: demoda ağ, pil, yanıt kaybı ve yazım sırasında kapanma buradan tetiklenir.
 
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import type { ReactNode } from 'react';
@@ -66,6 +67,7 @@ export function DenemeEkrani() {
           Mobil paket {mobil_paket}, ilk bekleme {ilk_bekleme_sn} sn, en fazla {en_fazla_bekleme_sn} sn
         </Yazi>
         <Yazi bicim="kucuk">Sunucu {u.sunucu}{tazeleme ? `  ${tazeleme}` : ''}</Yazi>
+        <Yazi bicim="kucuk">Sürüm {Constants.expoConfig?.version}</Yazi>
         <View style={s.dugmeler}>
           <Dugme metin="Değerleri yenile" ikon="refresh" tur="ikincil" style={s.esnek} basinca={() => void tazele()} />
           <Dugme metin="Sıfırla" ikon="delete-outline" tur="tehlike" basinca={sifirlaSor} />

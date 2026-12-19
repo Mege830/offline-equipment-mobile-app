@@ -1,4 +1,4 @@
-// Ödünç verme ve iade. Akış: "QR okut" -> tam ekran kamera tek kod okuyup kapanır -> kişiye dokun (ödünç) ya da "İade al"a dokun.
+// Ödünç verme ve iade. Akış: "QR okut" -> tam ekran kamera kod sabit kalınca okuyup kapanır -> kişiye dokun (ödünç) ya da "İade al"a dokun.
 // Ekipmanın durumuna göre doğru sekme kendiliğinden açılır. Diğer sekme de seçilebilir;
 // işlemin geçerli olup olmadığına ekran değil modül karar verir.
 
@@ -43,10 +43,19 @@ export function EkipmanEkrani() {
     return () => dinleyici.remove();
   }, [secili]);
 
+  const ekipmanBul = (qr: string) => {
+    const ekipman = qrCoz(qr);
+    return ekipman !== null && u.alan!.ekipmanlar.has(ekipman) ? ekipman : null;
+  };
+  const tani = (qr: string) => {
+    const ekipman = ekipmanBul(qr);
+    return ekipman === null ? null : ekipmanAdi(u.alan!, ekipman);
+  };
+
   const okundu = (qr: string) => {
     setOkuyor(false);
-    const ekipman = qrCoz(qr);
-    if (ekipman === null || !u.alan!.ekipmanlar.has(ekipman)) {
+    const ekipman = ekipmanBul(qr);
+    if (ekipman === null) {
       // Geçersiz ya da kayıtsız kod: hangi hata olduğunu modül söyler.
       setSecili(null);
       setSonuc(islemYapVeTitret({ tur: 'IADE', qr }));
@@ -76,7 +85,7 @@ export function EkipmanEkrani() {
           <Dugme metin="QR okut" ikon="qrcode-scan" style={s.okut} basinca={() => { setSonuc(null); setOkuyor(true); }} />
         )}
       </View>
-      {okuyor && <QrOkuyucu okununca={okundu} kapat={() => setOkuyor(false)} />}
+      {okuyor && <QrOkuyucu tani={tani} okununca={okundu} kapat={() => setOkuyor(false)} />}
     </View>
   );
 }
