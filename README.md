@@ -102,7 +102,7 @@ gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
 ### Ekranlar
 
 - **Ekipman:** **QR okut** kamerayı tam ekran açar, kod çerçevede yaklaşık 1 saniye sabit kalınca okunur ve kamera kapanır. Ekipmanın durumuna göre *Ödünç ver* veya *İade al* kendiliğinden seçilir. Ödünç vermek için kişiye, iade için *İade al*'a dokunmak yeterlidir. Emülatör için **Elle gir** ile QR metni yazılabilir.
-- **Malzeme:** Malzeme ve işlemi yapan kişi listeden seçilir, adet −/+ ile ayarlanır (elle de yazılabilir), *Kullan* veya *Stok ekle*.
+- **Malzeme:** Malzeme ve işlemi yapan kişi listeden seçilir, adet −/+ ile ayarlanır (basılı tutunca hızlı değişir), *Kullan* veya *Stok ekle*.
 - **Kayıtlar:** Son senkronizasyonun sonucu (gönderilen, tekrar, alınan, beklemede) ve tüm işlemler: `YEREL` (amber), `KABUL` (yeşil), `RED` (kırmızı, üstü çizili).
 - **Deneme:** Ağ türü ve pil düzeyi elle seçilir (*Sistem* işletim sisteminden okunan değere döner), yanıt kaybı ve yazım sırasında kapanma tetiklenir, kendiliğinden senkron açılıp kapatılır, cihaz sıfırlanır.
 

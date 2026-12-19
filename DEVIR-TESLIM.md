@@ -6,8 +6,8 @@
 
 - Dal `stb`. Aşağıdaki düzeltmeler `d59dde2` commitiyle pushlandı.
 - Yeni APK: `teslim/ekipman-masasi.apk`. Eskisinin üzerine kurulur, tabletteki veri korunur.
-- QR kararlılık düzeltmesi, yazılı durum satırı ve test rehberi eklendi. APK sürümü 1.1.1; sürüm, Deneme sekmesinin altında yazar.
-- Telefonda test: `araclar/test-rehberi.html` içinde 1–27 yapıldı, 28. adımdan devam edilecek.
+- QR kararlılık düzeltmesi, yazılı durum satırı ve test rehberi eklendi. Malzemede adet klavyeyle yazılmaz, −/+ ile seçilir; yatay telefon için sıkı düzen var. APK sürümü 1.1.2; sürüm, Deneme sekmesinin altında yazar.
+- Telefonda test: `araclar/test-rehberi.html` içinde uçak modu (43, 44) dışında her adım yapıldı.
 - Rapordaki ekran görüntülerinde durum satırının eski hali var, testler bitince yenilenecek.
 - 18 birim testi ve 5 senaryo geçiyor (`npm test`). Mobil tip denetimi temiz.
 
