@@ -4,7 +4,7 @@
 
 ## Durum
 
-- Dal `stb`. Son commit `a4e4a0b`. Aşağıdaki düzeltmeler **commitlenmedi ve pushlanmadı**: GitHub'daki APK hâlâ eski sürüm.
+- Dal `stb`. Aşağıdaki düzeltmeler `d59dde2` commitiyle pushlandı, GitHub'daki APK günceldir.
 - Yeni APK: `teslim/ekipman-masasi.apk`. Eskisinin üzerine kurulur, tabletteki veri korunur.
 - 12 birim testi ve 5 senaryo geçiyor (`npm test`). Mobil tip denetimi temiz.
 
@@ -36,7 +36,7 @@ Emülatörde, derlenmiş APK ile:
 1. Yeni APK'yi telefona kurup QR okumayı gerçek kamerayla denemek.
 2. Rapora öğrenci numaralarını ve ikinci grup üyesini yazmak (`rapor/rapor.tex`, 22–26. satırlar), sonra `pdflatex rapor.tex` komutunu iki kez çalıştırmak.
 3. `baslangic.json` ve `senaryolar/01-ornek` dokümandan yeniden oluşturuldu. e-destek'teki resmî dosyayla karşılaştırmak.
-4. Commit ve push, ardından e-destek'e yüklemek.
+4. Son değişiklikleri pushlayıp e-destek'e yüklemek.
 
 ## Bilinmesi gerekenler
 
