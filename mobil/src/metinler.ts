@@ -33,14 +33,15 @@ export function malzemeAdi(alan: AlanModeli, id: string): string {
 
 /** İşlemin tek satırlık anlatımı. */
 export function islemMetni(alan: AlanModeli, islem: Islem): string {
+  const kisi = 'kullanici' in islem && islem.kullanici ? ` (${kullaniciAdi(alan, islem.kullanici)})` : '';
   switch (islem.tur) {
     case 'ODUNC':
       return `${ekipmanAdi(alan, islem.ekipman)} → ${kullaniciAdi(alan, islem.kullanici)}`;
     case 'IADE':
       return `${ekipmanAdi(alan, islem.ekipman)} iade alındı`;
     case 'TUKET':
-      return `${malzemeAdi(alan, islem.malzeme)}: ${islem.adet} adet kullanıldı`;
+      return `${malzemeAdi(alan, islem.malzeme)}: ${islem.adet} adet kullanıldı${kisi}`;
     case 'STOK_EKLE':
-      return `${malzemeAdi(alan, islem.malzeme)}: ${islem.adet} adet eklendi`;
+      return `${malzemeAdi(alan, islem.malzeme)}: ${islem.adet} adet eklendi${kisi}`;
   }
 }

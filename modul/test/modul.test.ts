@@ -165,3 +165,14 @@ test('cihazOzeti: verisi silinen tablet eski numaraları yeniden kullanmaz', () 
   assert.equal(kaydet(yeni, odunc('E3', 'u2')).islem_id, 'T1-3');
   assert.equal(senkron(yeni, sunucu)!.gonderilen, 1);
 });
+
+test('tüketimde kullanıcı seçilirse kayda geçer, seçilmezse alan hiç eklenmez', () => {
+  const sunucu = new Sunucu(alan);
+  const t1 = new Cihaz('T1', alan);
+  const kisili = kaydet(t1, { tur: 'TUKET', malzeme: 'M1', adet: 1, kullanici: 'u2' });
+  const kisisiz = kaydet(t1, { tur: 'STOK_EKLE', malzeme: 'M1', adet: 1 });
+  assert.equal('kullanici' in kisili && kisili.kullanici, 'u2');
+  assert.equal('kullanici' in kisisiz, false);
+  assert.deepEqual(senkron(t1, sunucu)!.gonderilen, 2);
+  assert.deepEqual(t1.bilinen, [kisili, kisisiz]);
+});

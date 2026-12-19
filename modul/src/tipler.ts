@@ -48,7 +48,7 @@ export interface BaslangicDosyasi {
 export type IslemGovdesi =
   | { tur: 'ODUNC'; ekipman: string; kullanici: string }
   | { tur: 'IADE'; ekipman: string }
-  | { tur: 'TUKET' | 'STOK_EKLE'; malzeme: string; adet: number };
+  | { tur: 'TUKET' | 'STOK_EKLE'; malzeme: string; adet: number; kullanici?: string };
 
 /** Kaydedilmiş işlem: gövde + kimlik + mantıksal saat (K2). */
 export type Islem = IslemGovdesi & { islem_id: string; cihaz: string; saat: number };
@@ -57,7 +57,7 @@ export type Islem = IslemGovdesi & { islem_id: string; cihaz: string; saat: numb
 export type IslemIstegi =
   | { tur: 'ODUNC'; qr: string; kullanici: string }
   | { tur: 'IADE'; qr: string }
-  | { tur: 'TUKET' | 'STOK_EKLE'; malzeme: string; adet: number };
+  | { tur: 'TUKET' | 'STOK_EKLE'; malzeme: string; adet: number; kullanici?: string };
 
 /** Sunucu kaydındaki bir işlemin sonucu. */
 export interface IslemSonucu {

@@ -101,8 +101,8 @@ gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
 
 ### Ekranlar
 
-- **Ekipman:** Kamera sürekli açıktır. QR okutulunca ekipmanın durumuna göre *Ödünç ver* veya *İade al* kendiliğinden seçilir. Ödünç vermek için kişiye, iade için *İade al*'a dokunmak yeterlidir. Emülatör için **Elle gir** ile QR metni yazılabilir.
-- **Malzeme:** Malzeme listeden seçilir, adet −/+ ile ayarlanır (elle de yazılabilir), *Kullan* veya *Stok ekle*.
+- **Ekipman:** **QR okut** kamerayı tam ekran açar, ilk kod okununca kamera kapanır. Ekipmanın durumuna göre *Ödünç ver* veya *İade al* kendiliğinden seçilir. Ödünç vermek için kişiye, iade için *İade al*'a dokunmak yeterlidir. Emülatör için **Elle gir** ile QR metni yazılabilir.
+- **Malzeme:** Malzeme ve işlemi yapan kişi listeden seçilir, adet −/+ ile ayarlanır (elle de yazılabilir), *Kullan* veya *Stok ekle*.
 - **Kayıtlar:** Son senkronizasyonun sonucu (gönderilen, tekrar, alınan, beklemede) ve tüm işlemler: `YEREL` (amber), `KABUL` (yeşil), `RED` (kırmızı, üstü çizili).
 - **Deneme:** Ağ türü ve pil düzeyi elle seçilir (*Sistem* işletim sisteminden okunan değere döner), yanıt kaybı ve yazım sırasında kapanma tetiklenir, kendiliğinden senkron açılıp kapatılır, cihaz sıfırlanır.
 
@@ -110,7 +110,7 @@ Durum satırı her ekranda cihazı, ağı, pili ve bekleyen işlem sayısını g
 
 ### QR kodları
 
-`araclar/qr-kodlari.html` tarayıcıda açılıp ekrandan okutulabilir ya da yazdırılabilir. Sayfada her ekipmanın kodu ile üç hatalı örnek bulunur: kontrol hanesi yanlış, biçimi yanlış ve kayıtlı olmayan ekipman. Başlangıç dosyası değişirse sayfa yeniden üretilir:
+`araclar/qr-kodlari.html` tarayıcıda açılıp ekrandan okutulabilir ya da yazdırılabilir. Ekrandan okuturken karta tıklanır: kod tek başına büyür, kamera yandaki kodu okumaz. Sayfada her ekipmanın kodu ile üç hatalı örnek bulunur: kontrol hanesi yanlış, biçimi yanlış ve kayıtlı olmayan ekipman. Başlangıç dosyası değişirse sayfa yeniden üretilir:
 
 ```
 cd araclar
@@ -135,7 +135,7 @@ node qr-uret.ts
 - **`sonraki_deneme`:** Sıfırlandığında 0 değerini alır.
 - **Yerel görünüm:** Yanıtı kaybolan gönderimden sonra aynı işlem hem bilinen kayıtta hem bekleyen listede bulunabilir. İşlem numarasına göre bir kez sayılır.
 - **Mobilde ağ hatası:** Sunucuya hiç ulaşılamaması ile yanıtın alınamaması cihaz açısından ayırt edilemez. İkisi de `YANIT_KAYBI` sayılır ve bekleme süresi uygulanır.
-- **Tüketim ve stok ekleme:** Doküman bu işlemlerde "kullanıcı ve malzeme listeden seçilmelidir" der, ama `TUKET` ve `STOK_EKLE` işlemlerinin alanlarında kullanıcı yoktur. Uygulamada malzeme listeden, adet düğmelerle seçilir.
+- **Tüketim ve stok ekleme:** Doküman bu işlemlerde "kullanıcı ve malzeme listeden seçilmelidir" der, ama `TUKET` ve `STOK_EKLE` işlemlerinin alanlarında kullanıcı yoktur. Uygulamada ikisi de listeden seçilir. Seçilen kişi işleme isteğe bağlı `kullanici` alanı olarak eklenir ve Kayıtlar'da görünür. Kurallar bu alana bakmaz.
 
 Bu noktalar, yanıtı forumda netleşirse kolayca değiştirilebilir.
 

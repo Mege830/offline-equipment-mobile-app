@@ -99,7 +99,10 @@ export class Cihaz {
         : { tur: 'IADE', ekipman };
     } else {
       if (!Number.isInteger(istek.adet) || istek.adet < 1) return red('GECERSIZ_DEGER');
-      govde = { tur: istek.tur, malzeme: istek.malzeme, adet: istek.adet };
+      govde = {
+        tur: istek.tur, malzeme: istek.malzeme, adet: istek.adet,
+        ...(istek.kullanici !== undefined && { kullanici: istek.kullanici }),
+      };
     }
 
     const kod = denetle(this.gorunum(), govde, this.alan);

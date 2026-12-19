@@ -1,4 +1,4 @@
-// Ödünç verme ve iade. Akış: QR'ı okut -> kişiye dokun (ödünç) ya da "İade al"a dokun.
+// Ödünç verme ve iade. Akış: "QR okut" -> tam ekran kamera tek kod okuyup kapanır -> kişiye dokun (ödünç) ya da "İade al"a dokun.
 // Ekipmanın durumuna göre doğru sekme kendiliğinden açılır. Diğer sekme de seçilebilir;
 // işlemin geçerli olup olmadığına ekran değil modül karar verir.
 
@@ -31,6 +31,7 @@ export function EkipmanEkrani() {
   const genis = useGenis();
   const [secili, setSecili] = useState<{ qr: string; ekipman: string; tur: Tur } | null>(null);
   const [sonuc, setSonuc] = useState<IslemYaniti | null>(null);
+  const [okuyor, setOkuyor] = useState(false);
 
   // Android geri tuşu açık işlem panelini kapatır.
   useEffect(() => {
@@ -43,6 +44,7 @@ export function EkipmanEkrani() {
   }, [secili]);
 
   const okundu = (qr: string) => {
+    setOkuyor(false);
     const ekipman = qrCoz(qr);
     if (ekipman === null || !u.alan!.ekipmanlar.has(ekipman)) {
       // Geçersiz ya da kayıtsız kod: hangi hata olduğunu modül söyler.
@@ -63,13 +65,18 @@ export function EkipmanEkrani() {
 
   return (
     <View style={[s.ekran, genis && s.yanYana]}>
-      <View style={genis ? s.kameraGenis : s.kamera}><QrOkuyucu okununca={okundu} /></View>
-      <View style={s.alt}>
+      {genis && <View style={s.esnek}><EkipmanListesi /></View>}
+      <View style={s.islem}>
         {sonuc && <SonucKarti yanit={sonuc} />}
-        {secili
-          ? <IslemPaneli {...secili} turSec={(tur) => { setSecili({ ...secili, tur }); setSonuc(null); }} yap={yap} kapat={() => setSecili(null)} />
-          : <EkipmanListesi />}
+        {secili && (
+          <IslemPaneli {...secili} turSec={(tur) => { setSecili({ ...secili, tur }); setSonuc(null); }} yap={yap} kapat={() => setSecili(null)} />
+        )}
+        {!secili && !genis && <View style={s.esnek}><EkipmanListesi /></View>}
+        {!secili && (
+          <Dugme metin="QR okut" ikon="qrcode-scan" style={s.okut} basinca={() => { setSonuc(null); setOkuyor(true); }} />
+        )}
       </View>
+      {okuyor && <QrOkuyucu okununca={okundu} kapat={() => setOkuyor(false)} />}
     </View>
   );
 }
@@ -148,11 +155,10 @@ function EkipmanListesi() {
 
 const s = StyleSheet.create({
   esnek: { flex: 1 },
-  ekran: { flex: 1 },
+  ekran: { flex: 1, gap: olcu.bosluk, padding: olcu.bosluk },
   yanYana: { flexDirection: 'row' },
-  kamera: { height: '36%', minHeight: 170 },
-  kameraGenis: { flex: 1 },
-  alt: { flex: 1, gap: 10, padding: olcu.bosluk },
+  islem: { flex: 1, gap: 10 },
+  okut: { minHeight: 64 },
   panel: { flex: 1, gap: 10 },
   panelUst: { flexDirection: 'row', alignItems: 'center' },
   kapat: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
