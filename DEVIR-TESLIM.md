@@ -9,6 +9,7 @@
 - QR kararlılık düzeltmesi, yazılı durum satırı ve test rehberi eklendi. Malzemede adet klavyeyle yazılmaz, −/+ ile seçilir; yatay telefon için sıkı düzen var. APK sürümü 1.1.2; sürüm, Deneme sekmesinin altında yazar.
 - Telefonda test: `araclar/test-rehberi.html` içinde uçak modu (43, 44) dışında her adım yapıldı.
 - Rapor güncel: öğrenci bilgileri yazıldı, metin ve dört ekran görüntüsü 1.1.2 sürümüne göre yenilendi.
+- `senaryolar/01-ornek` e-destek'teki resmî örnekle değiştirildi. Çıktımız 24 satırda da resmî sonuçlarla aynı (`calistir.sh` ve `calistir.bat`).
 - 18 birim testi ve 5 senaryo geçiyor (`npm test`). Mobil tip denetimi temiz.
 
 ## Yapılan düzeltmeler
@@ -38,8 +39,7 @@ Emülatörde, derlenmiş APK ile:
 ## Kalan işler
 
 1. `araclar/test-rehberi.html` içindeki 43 ve 44. adımları telefonda yapmak.
-2. `baslangic.json` ve `senaryolar/01-ornek` dokümandan yeniden oluşturuldu. e-destek'teki resmî dosyayla karşılaştırmak.
-3. e-destek'e yüklemek.
+2. e-destek'e yüklemek.
 
 ## Bilinmesi gerekenler
 

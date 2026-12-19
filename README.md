@@ -37,7 +37,7 @@ npm test                      # birim testleri + tüm senaryolar
 python senaryolar/denetle.py  # yalnız senaryolar (alan alan karşılaştırma)
 ```
 
-`senaryolar/01-ornek`, dokümandaki 24 komutluk örnektir. Bu senaryonun başlangıç dosyası dokümandaki değerlerden yeniden kurulmuştur. E-destek'teki resmî `baslangic.json` bu dosyanın yerine konursa beklenen sonuçlar değişmez.
+`senaryolar/01-ornek`, e-destek'te paylaşılan 24 komutluk resmî örnektir (başlangıç dosyası, komutlar ve beklenen sonuçlar). Kökteki `baslangic.json` ise demo içindir: aynı ayarları kullanır, daha çok kullanıcı, ekipman ve malzeme içerir.
 
 | Senaryo | Sınadığı kurallar |
 | --- | --- |
